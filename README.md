@@ -95,7 +95,7 @@ Gram-negative antibiotic genuinely treats *Providencia* even when that genus is 
 - **Bootstrap 95% CIs** for resistance prevalence (e.g. *A. baumannii* meropenem 60.9%, CI 60.4–61.3).
 - **Logistic time-trend models** — odds ratio of resistance per year + 95% CI + p-value
   (*A. baumannii* meropenem **OR ≈ 1.07/yr, p < 0.001** → resistance rising).
-- **PCA-justified weighting** — the first principal component explains **~72%** of indicator
+- **PCA-justified weighting** — the first principal component explains **~67%** of indicator
   variance with near-equal loadings, so equal weighting is **data-justified**, not arbitrary.
 - **Weight-sensitivity analysis** — RNI rankings are stable across weighting schemes
   (**Spearman 0.98–0.99**).
@@ -126,7 +126,8 @@ lower-attention pathogens are stable/declining — R&D **chases** resistance rat
 - **Broad-spectrum Gram-negative R&D already covers the Enterobacterales** (*Providencia*,
   *Proteus*, *Serratia*, *Citrobacter*) — attributing R&D only to *named* species would falsely
   flag these; our class-aware model corrects it.
-- **WHO-critical *A. baumannii* / *K. pneumoniae* and TB are well-served** (high need, high attention).
+- **WHO-critical *A. baumannii* and *K. pneumoniae* are well-served** (high need, high attention);
+  **TB sits right on the need/attention boundary** (marginal gap score).
 - **Resistance is actively worsening** for critical Gram-negatives (significant positive time trends).
 - **The biggest blind spot is geographic.** Sub-Saharan Africa is barely surveilled, yet SPIDAAR
   shows **82% (*E. coli*) and 90% (*K. pneumoniae*) ceftriaxone resistance** — high burden, low

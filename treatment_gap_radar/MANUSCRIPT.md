@@ -31,7 +31,7 @@ against WHO GLASS 2022.
 MRSA (36.6% vs 35%). The clearest treatment gaps were Gram-positive — *Enterococcus faecium* (VRE)
 and *Staphylococcus epidermidis* — high resistance need with limited targeted R&D; broad-spectrum
 Gram-negative R&D already covers the Enterobacterales; WHO-critical *Acinetobacter baumannii*,
-*Klebsiella pneumoniae* and tuberculosis are well-served. The priority gaps were identical under both
+*Klebsiella pneumoniae* is well-served, while tuberculosis sits near the need/attention boundary. The priority gaps were identical under both
 defensible R&D-attribution schemes (Spearman 1.0/0.87). *K. pneumoniae* carbapenem resistance is
 projected to cross 50% by ≈2036 (95% CI 2035–2038). The blind-spot model reached R² = 0.73 on unseen
 countries; Sub-Saharan Africa is barely surveilled yet shows >80% third-generation-cephalosporin
@@ -105,12 +105,12 @@ high end.
 ### 3.2 The treatment gap
 The clearest priority gaps were Gram-positive — *Enterococcus faecium* (VRE) and *Staphylococcus
 epidermidis*. Broad-spectrum Gram-negative R&D already covers the Enterobacterales; WHO-critical
-*A. baumannii*, *K. pneumoniae* and tuberculosis were well-served. Priority gaps were identical under
+*A. baumannii* and *K. pneumoniae* were well-served, with tuberculosis near the need/attention boundary. Priority gaps were identical under
 the two defensible attribution schemes (Spearman 1.0 and 0.87 versus the combined scheme); naive
 name-only attribution differed (0.33) and was rejected.
 
 ### 3.3 Rigor
-PCA's first component explained ≈72% of indicator variance with near-equal loadings, justifying equal
+PCA's first component explained ≈67% of indicator variance with near-equal loadings, justifying equal
 weighting; rankings were stable across weighting schemes (Spearman 0.98–0.99). Resistance trends were
 significant for critical Gram-negatives (e.g. *A. baumannii* meropenem OR 1.07/year, p < 0.001).
 
