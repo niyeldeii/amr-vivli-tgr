@@ -19,8 +19,21 @@ MIN_YEARS = 6
 MIN_N_PER_CELL = 50
 
 
+def _external_rd_by_pathogen():
+    """EXTERNAL exposure: each pathogen's Gram-class R&D investment ($), straight from the AMR R&D
+    Hub -- NOT our RAI index -- so the exposure is independent of the resistance-need construct."""
+    from .rai import load_projects
+    from .canon import _load as _load_yaml
+    df = load_projects()
+    pool = {"negative": float(df.loc[df.is_gn, "usd"].sum()),
+            "positive": float(df.loc[df.is_gp, "usd"].sum()),
+            "afb": float(df.loc[df.is_tb, "usd"].sum())}
+    gram = {p: m["gram"] for p, m in _load_yaml("pathogens.yaml").items()}
+    return {p: pool.get(g, np.nan) for p, g in gram.items()}
+
+
 def _panel():
-    """pathogen x year weighted %R, joined to pathogen R&D-attention tertile."""
+    """pathogen x year weighted %R, joined to each pathogen's EXTERNAL Gram-class R&D investment."""
     combo = pd.read_parquet(PROCESSED_DIR / "combo_resistance.parquet")
     pan = (combo.groupby(["pathogen", "year"], observed=True)
            .agg(nR=("nR", "sum"), n=("n", "sum")).reset_index())
@@ -29,32 +42,57 @@ def _panel():
     keep = pan.groupby("pathogen")["year"].nunique()
     pan = pan[pan["pathogen"].isin(keep[keep >= MIN_YEARS].index)]
 
-    rai = pd.read_parquet(PROCESSED_DIR / "rai.parquet")[["RAI"]]
-    rai["rd_level"] = pd.qcut(rai["RAI"], 3, labels=["Low", "Mid", "High"])
-    pan = pan.merge(rai, left_on="pathogen", right_index=True, how="inner")
+    rd = _external_rd_by_pathogen()
+    pan["rd_usd"] = pan["pathogen"].map(rd)
+    pan = pan.dropna(subset=["rd_usd"])
+    # the 3 Gram-class investment levels -> Low/Mid/High (ascending $)
+    vals = sorted(pan["rd_usd"].unique())
+    lm = dict(zip(vals, ["Low", "Mid", "High"][:len(vals)]))
+    pan["rd_level"] = pan["rd_usd"].map(lm)
     pan["year_c"] = pan["year"] - pan["year"].mean()
     return pan
 
 
-def growth_by_rd_level(save=True):
-    """Resistance growth rate (%R per year) by R&D-attention tertile, pathogen FE, weighted."""
+def _fit(pan):
+    """Weighted LS with pathogen FE + year x R&D-level interaction, CLUSTER-ROBUST SEs (by pathogen)."""
     import statsmodels.formula.api as smf
+    return smf.wls("pctR ~ year_c + year_c:C(rd_level) + C(pathogen)",
+                   data=pan, weights=pan["n"]).fit(
+                   cov_type="cluster", cov_kwds={"groups": pan["pathogen"]})
+
+
+def growth_by_rd_level(save=True):
+    """Resistance growth rate (%R per year) by EXTERNAL R&D-investment tertile; pathogen fixed
+    effects; cluster-robust SEs. Plus a leave-one-out check (drop the most-resistant pathogen)
+    so the result is not driven by a single outlier. Observational association, not causal proof."""
     pan = _panel()
-    # year_c main = growth for reference level (High); year_c:rd_level = differential growth.
-    m = smf.wls("pctR ~ year_c + year_c:C(rd_level) + C(pathogen)",
-                data=pan, weights=pan["n"]).fit()
-    base = m.params.get("year_c", np.nan)          # High (reference)
+    m = _fit(pan)
+    base = m.params.get("year_c", np.nan)
     rows = []
     for lvl in ["Low", "Mid", "High"]:
         key = f"year_c:C(rd_level)[T.{lvl}]"
         slope = base + (m.params[key] if key in m.params else 0.0)
-        p = (m.pvalues[key] if key in m.pvalues else np.nan)
+        p = (m.pvalues[key] if key in m.pvalues else np.nan)   # cluster-robust p
         rows.append({"rd_level": lvl, "growth_pctR_per_year": round(float(slope), 3),
-                     "diff_vs_High_p": (round(float(p), 4) if not np.isnan(p) else np.nan),
+                     "diff_vs_High_clusterp": (round(float(p), 4) if not np.isnan(p) else np.nan),
                      "n_pathogens": int(pan[pan.rd_level == lvl]["pathogen"].nunique())})
+    # leave-one-out: drop A. baumannii (the resistance outlier), refit High-tier growth
+    pan_loo = pan[pan["pathogen"] != "Acinetobacter baumannii"]
+    high_full = rows[2]["growth_pctR_per_year"]
+    try:
+        m2 = _fit(pan_loo)
+        high_loo = round(float(m2.params.get("year_c", np.nan) +
+                               m2.params.get("year_c:C(rd_level)[T.High]", 0.0)), 3)
+    except Exception:
+        high_loo = np.nan
     out = pd.DataFrame(rows)
+    out.attrs["high_growth_full"] = high_full
+    out.attrs["high_growth_drop_Abaumannii"] = high_loo
     if save:
         out.to_parquet(PROCESSED_DIR / "causal_growth.parquet")
+        pd.DataFrame([{"high_growth_full": high_full,
+                       "high_growth_drop_Abaumannii": high_loo}]).to_parquet(
+            PROCESSED_DIR / "causal_loo.parquet")
     return out, m
 
 

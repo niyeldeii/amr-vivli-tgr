@@ -132,6 +132,29 @@ illustrative counterfactual indicates substantial avertable resistance (e.g. ≈
 for *K. pneumoniae* carbapenem by 2035 under best-case growth), underscoring the value of acting
 earlier and in the blind spots.
 
+### 3.7 Robustness and validity
+- **Resolution-matched gap (primary).** At the Gram-class level — the resolution the R&D Hub data
+  actually supports — investment is **broadly proportionate to resistance burden** (Gram-negative
+  $4.9 B / mean-RNI 0.48; Gram-positive $3.0 B / 0.27; tuberculosis $4.6 B / 0.77). Apparent
+  *species-level* gaps are therefore treated as **exploratory**, not headline claims.
+- **Genotype–phenotype validation.** In the ATLAS molecular subset, carbapenemase-gene-positive
+  *K. pneumoniae* were 88.9% meropenem-resistant vs 3.1% for gene-negative (an 85.8-point separation),
+  independently corroborating the phenotypic calls. Mechanism geography was textbook (Africa/Asia
+  NDM-dominant; Europe KPC-dominant).
+- **Breakpoint sensitivity.** Recomputing resistance under EUCAST ECOFFs vs CLSI clinical breakpoints,
+  the pathogen ranking was moderately stable (Spearman 0.73); absolute prevalence is breakpoint-
+  sensitive for fluoroquinolones/oxacillin, which we now quantify rather than ignore.
+- **Index validity.** RNI rankings were essentially invariant to cohort (leave-one-pathogen-out
+  Spearman 0.999) and showed moderate external validity against the WHO priority list (ρ = 0.49) —
+  positive but not circular.
+- **MDR de-confounding.** MDR is computed only on isolates tested against a standardized broad panel
+  (≥ 5 classes), removing the panel-size artefact.
+- **Causal de-biasing.** Using *external* R&D investment (not our index) as exposure, with pathogen
+  fixed effects and cluster-robust SEs, Gram-negative (highest R&D) resistance rose while
+  Gram-positive (lowest R&D) declined (difference p = 0.016) — supporting reactive R&D, conservatively.
+- **Honest blind-spot performance.** Prediction error is materially higher in LMIC cells
+  (MAE 0.16) than higher-income cells (MAE 0.07); LMIC estimates are therefore indicative, not precise.
+
 ## 4. Discussion
 
 The framework converts heterogeneous surveillance and R&D data into a single, defensible answer to a

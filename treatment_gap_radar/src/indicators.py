@@ -63,7 +63,11 @@ def compute_indicators():
                .apply(lambda d: _slope(d["year"], d["mean"]), include_groups=False)
                .groupby("pathogen").mean().rename("mic_drift"))
 
-    # ---- 3. MDR: % isolates resistant to >=3 drug classes (>=3 classes tested)
+    # ---- 3. MDR: % isolates non-susceptible to >=3 classes (Magiorakos et al. 2012).
+    # Panel-confounding fix: restrict to isolates tested against a STANDARDIZED broad panel
+    # (>= MDR_MIN_CLASSES distinct classes) so the denominator is comparable across datasets
+    # that test different numbers of agents.
+    MDR_MIN_CLASSES = 5
     iso = df.dropna(subset=["sir"]).copy()
     grp = iso.groupby("isolate_id", observed=True)
     classes_tested = grp["drug_class"].nunique()
@@ -71,7 +75,7 @@ def compute_indicators():
                  .nunique().reindex(classes_tested.index).fillna(0))
     patho_of = grp["pathogen"].first()
     iso_tbl = pd.DataFrame({"pathogen": patho_of, "ntested": classes_tested, "nR": classes_R})
-    iso_tbl = iso_tbl[iso_tbl["ntested"] >= 3]
+    iso_tbl = iso_tbl[iso_tbl["ntested"] >= MDR_MIN_CLASSES]   # comparable broad panel only
     iso_tbl["mdr"] = (iso_tbl["nR"] >= 3).astype(int)
     mdr = iso_tbl.groupby("pathogen", observed=True)["mdr"].mean().rename("mdr")
 

@@ -147,7 +147,7 @@ lower-attention pathogens are stable/declining — R&D **chases** resistance rat
 | 📄 Wellcome-format manuscript | `treatment_gap_radar/MANUSCRIPT.md` |
 | 🖥️ Slide deck (Marp) | `treatment_gap_radar/SLIDES.md` |
 | 📓 Reproducible analysis notebook (+ HTML export) | `treatment_gap_radar/notebooks/Treatment_Gap_Radar.ipynb` / `.html` |
-| 🛰️ Interactive Streamlit dashboard | `treatment_gap_radar/app/dashboard.py` (6 tabs) |
+| 🛰️ Interactive Streamlit dashboard | `treatment_gap_radar/app/dashboard.py` (9 tabs) |
 | 🧱 Documented schema findings | `treatment_gap_radar/PROFILING_NOTES.md` |
 
 ## 9. How to run
@@ -180,6 +180,8 @@ treatment_gap_radar/
     canon.py         pathogen/drug/country normalization (+ fuzzy match)
     mic.py           censored-MIC parsing (<=, >, unicode ≤/≥)
     breakpoints.py   curated CLSI M100 + TB critical concentrations
+    ecoff.py         EUCAST ECOFF breakpoint-sensitivity analysis
+    genomics.py      ATLAS resistance-gene genotype–phenotype layer
     loaders.py       per-dataset loaders -> common long schema
     harmonize.py     unify all sources -> isolates_long.parquet
     indicators.py    the six resistance indicators
@@ -197,6 +199,25 @@ treatment_gap_radar/
   data_processed/    aggregate results (parquet) — raw/isolate-level data excluded
   MANUSCRIPT.md, SLIDES.md, PROFILING_NOTES.md, README.md
 ```
+
+## 10b. Robustness & validity (hardening)
+
+To pre-empt the obvious critiques, the framework is stress-tested:
+
+| Check | Result |
+|---|---|
+| **Gram-class-resolution gap** (primary) | R&D ≈ proportionate to burden at the level the data supports; species "gaps" treated as exploratory |
+| **Genotype–phenotype** (ATLAS genes) | carbapenemase-gene+ *K. pneumoniae* 88.9% meropenem-R vs 3.1% gene-− → phenotype validated; Africa/Asia NDM, Europe KPC |
+| **Breakpoint sensitivity** (CLSI vs EUCAST ECOFF) | ranking stable (Spearman 0.73); fluoroquinolone/oxacillin prevalence is breakpoint-sensitive (quantified) |
+| **Index validity** | RNI cohort-stable (leave-one-out Spearman 0.999); moderate external validity vs WHO list (ρ 0.49) |
+| **MDR de-confounding** | computed only on a standardized ≥5-class panel |
+| **Causal de-biasing** | external R&D-$ exposure, pathogen FE, cluster-robust SEs → reactive-R&D signal holds (p 0.016) |
+| **Blind-spot honesty** | LMIC error (MAE 0.16) 2× higher than high-income (0.07) — disclosed, not hidden |
+
+> **Honest headline:** at the resolution the R&D data supports (Gram class), investment broadly
+> tracks resistance burden. The framework's robust contributions are the validated harmonization,
+> resistance **trends/forecasting**, the **genomic** mechanism layer, the **geographic blind spots**,
+> and the **reactive-R&D** temporal finding — not a strong species-level "treatment void" claim.
 
 ## 11. Data governance
 

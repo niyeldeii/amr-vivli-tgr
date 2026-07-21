@@ -10,6 +10,7 @@ import pandas as pd
 from .paths import PROCESSED_DIR
 from .indicators import load_long
 from .rni import compute_rni, IND_COLS
+from .util import minmax
 
 
 # ----------------------------------------------------------- bootstrap CI for %R
@@ -90,7 +91,63 @@ def sensitivity():
     return pd.DataFrame(rows)
 
 
+def external_validity(save=True):
+    """External construct validity: does the RNI rank pathogens consistently with the WHO
+    Bacterial Priority Pathogen List (an independent expert benchmark)?"""
+    from scipy.stats import spearmanr
+    r = compute_rni(save=False)
+    tier = {"critical": 3, "high": 2, "medium": 1, "": 0, None: 0}
+    r = r.copy()
+    r["who_rank"] = r["who"].map(lambda x: tier.get(x, 0))
+    sub = r[r["who_rank"] > 0]
+    rho = spearmanr(sub["RNI"], sub["who_rank"]).statistic
+    out = pd.DataFrame([{"spearman_RNI_vs_WHO_tier": round(float(rho), 3),
+                         "n_pathogens_with_WHO_tier": int(len(sub))}])
+    if save:
+        out.to_parquet(PROCESSED_DIR / "rni_external_validity.parquet")
+    return out
+
+
+def index_loo_stability(save=True):
+    """Cohort robustness: leave each pathogen out, recompute RNI, correlate the surviving ranks
+    with the full-cohort ranks. High mean Spearman => the index is not an artefact of which
+    pathogens are included (answers the min-max-rescaling critique)."""
+    from scipy.stats import spearmanr
+    full = compute_rni(save=False)["RNI"]
+    ind = pd.read_parquet(PROCESSED_DIR / "indicators.parquet")
+    rhos = []
+    for p in full.index:
+        sub_ind = ind.drop(index=p)
+        sub_ind.to_parquet(PROCESSED_DIR / "_loo_ind.parquet")
+        # recompute RNI on the reduced cohort by temporarily pointing compute_rni at it
+        r = _rni_from(sub_ind)
+        common = full.index.intersection(r.index)
+        rhos.append(spearmanr(full.loc[common], r.loc[common]).statistic)
+    (PROCESSED_DIR / "_loo_ind.parquet").unlink(missing_ok=True)
+    out = pd.DataFrame([{"mean_spearman_leave_one_out": round(float(np.mean(rhos)), 3),
+                         "min_spearman": round(float(np.min(rhos)), 3)}])
+    if save:
+        out.to_parquet(PROCESSED_DIR / "rni_loo_stability.parquet")
+    return out
+
+
+def _rni_from(ind):
+    """Recompute RNI from a given indicators frame (for leave-one-out)."""
+    from .rni import IND_COLS, MIN_ISOLATES, _weights
+    d = ind[ind["n_isolates"] >= MIN_ISOLATES].copy()
+    w = _weights()
+    norm = pd.DataFrame(index=d.index)
+    for c in IND_COLS:
+        col = d[c].fillna(d[c].min())
+        norm[c] = minmax(col)
+    wsum = sum(w[c] for c in IND_COLS)
+    d["RNI"] = sum(norm[c] * w[c] for c in IND_COLS) / wsum
+    return d["RNI"]
+
+
 if __name__ == "__main__":
+    print("External validity (RNI vs WHO tier):", external_validity().to_dict("records"))
+    print("Leave-one-out stability:", index_loo_stability().to_dict("records"))
     print("PCA weights:", pca_weights())
     print("\nSensitivity (rank stability):")
     print(sensitivity().to_string(index=False))

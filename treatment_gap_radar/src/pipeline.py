@@ -11,7 +11,8 @@ import sys
 
 import pandas as pd
 
-from . import harmonize, indicators, gap, models, predict, rai, forecast, validate, causal
+from . import (harmonize, indicators, gap, models, predict, rai, forecast, validate, causal,
+               genomics, ecoff)
 from .paths import PROCESSED_DIR
 
 # pathogen-drug pairs used for trend models + bootstrap CIs
@@ -34,11 +35,15 @@ def _rigor(with_ml=True):
     pd.DataFrame([{"pathogen": p, "drug": d, **models.bootstrap_pctR(p, d)}
                  for p, d in KEY_PAIRS]).to_parquet(PROCESSED_DIR / "ci_keypairs.parquet")
     models.sensitivity().to_parquet(PROCESSED_DIR / "sensitivity.parquet")
+    models.external_validity()                   # RNI vs WHO priority list (construct validity)
+    models.index_loo_stability()                 # RNI rank stability to cohort (leave-one-out)
     pca = models.pca_weights()
     rai.attribution_robustness()                 # gap stable across R&D attribution schemes
+    ecoff.sensitivity()                          # CLSI vs EUCAST ECOFF breakpoint sensitivity
+    genomics.concordance(); genomics.mechanisms()  # genotype-phenotype validation + mechanism map
     forecast.forecast_table(KEY_PAIRS)           # early-warning: project trajectories to threshold
     validate.validate()                          # external benchmark vs WHO GLASS
-    causal.growth_by_rd_level()                  # is R&D reactive? growth by attention level
+    causal.growth_by_rd_level()                  # is R&D reactive? (external exposure, cluster-robust)
     causal.counterfactual()                      # illustrative averted-resistance scenario
     metrics = {}
     if with_ml:
@@ -54,8 +59,9 @@ def main(skip_harmonize=False, with_ml=True):
     if not skip_harmonize:
         print("[1/4] Harmonizing all datasets ..."); harmonize.build()
     print("[2/4] Computing resistance indicators ..."); indicators.compute_indicators()
-    print("[3/4] Computing RNI / RAI / gap ...")
+    print("[3/4] Computing RNI / RAI / gap (species + Gram-class level) ...")
     g = gap.compute_gap()
+    gap.compute_group_gap()                      # rigorous Gram-class-resolution gap
     print("[4/4] Rigor + ML (CIs, trends, PCA, sensitivity, blind-spot model) ...")
     summary = _rigor(with_ml=with_ml)
     n_gap = int((g["quadrant"].str.startswith("PRIORITY")).sum())

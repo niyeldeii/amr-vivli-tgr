@@ -188,7 +188,29 @@ pd.read_parquet(PROCESSED_DIR / "causal_counterfactual.parquet")[
     ["pathogen", "drug", "pctR_2035", "pctR_2035_bestcase", "averted_2035_pts"]].head(8)
 """)
 
-md("""## 13 · Key findings
+md("""## 13 · Robustness & validity (pre-empting the critiques)
+
+**(a) Resolution-matched gap (primary).** At the Gram-class level — the resolution the R&D Hub data
+actually supports — investment is broadly proportionate to resistance burden. Species-level gaps are
+therefore *exploratory*, not headline.""")
+code("pd.read_parquet(PROCESSED_DIR / 'gap_group.parquet')")
+
+md("""**(b) Genotype–phenotype validation.** Carbapenemase-gene-positive isolates are far more often
+carbapenem-resistant than gene-negative ones — an independent check on the phenotypic calls.""")
+code("pd.read_parquet(PROCESSED_DIR / 'genomics_concordance.parquet')")
+
+md("""**(c) Breakpoint sensitivity (CLSI vs EUCAST ECOFF).** The pathogen ranking is moderately
+stable; absolute prevalence is breakpoint-sensitive for some agents — quantified, not ignored.""")
+code("pd.read_parquet(PROCESSED_DIR / 'ecoff_sensitivity.parquet')")
+
+md("""**(d) Index validity.** RNI rankings are cohort-stable (leave-one-out) and show moderate
+external validity vs the WHO priority list.""")
+code("""
+pd.concat([pd.read_parquet(PROCESSED_DIR / 'rni_loo_stability.parquet'),
+           pd.read_parquet(PROCESSED_DIR / 'rni_external_validity.parquet')], axis=1)
+""")
+
+md("""## 14 · Key findings
 
 - **The clearest treatment gaps are Gram-positive:** ***Enterococcus faecium* (VRE)** — high
   resistance need, little targeted R&D — and ***Staphylococcus epidermidis***. These are genuine

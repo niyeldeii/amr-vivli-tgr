@@ -212,6 +212,34 @@ with tabs[3]:
                 cf = load("causal_counterfactual.parquet")
                 table(cf[["pathogen", "drug", "pctR_2035", "pctR_2035_bestcase", "averted_2035_pts"]])
 
+    st.divider()
+    st.subheader("Validity & robustness")
+    if have("gap_group.parquet"):
+        with st.expander("Gram-class-resolution gap (the rigorous primary view)"):
+            st.caption("At the resolution the R&D data actually supports, investment is broadly "
+                       "proportionate to burden — species-level gaps are exploratory, not headline.")
+            table(load("gap_group.parquet"))
+    if have("genomics_concordance.parquet"):
+        with st.expander("Genotype–phenotype validation (ATLAS resistance genes)"):
+            st.caption("Carbapenemase-gene-positive isolates are far more often carbapenem-resistant — "
+                       "an independent check on our phenotypic calls.")
+            table(load("genomics_concordance.parquet"))
+    if have("ecoff_sensitivity.parquet"):
+        with st.expander("Breakpoint sensitivity — CLSI clinical vs EUCAST ECOFF"):
+            table(load("ecoff_sensitivity.parquet"))
+            if have("ecoff_summary.parquet"):
+                st.caption(f"Pathogen-ranking Spearman (CLSI vs ECOFF) = "
+                           f"{load('ecoff_summary.parquet').iloc[0,0]:.2f} — ranking robust; "
+                           "absolute prevalence is breakpoint-sensitive for some agents.")
+    if have("rni_loo_stability.parquet") and have("rni_external_validity.parquet"):
+        with st.expander("Index validity — cohort stability & external benchmark"):
+            a = load("rni_loo_stability.parquet").iloc[0]
+            b = load("rni_external_validity.parquet").iloc[0]
+            st.write(f"- Leave-one-pathogen-out rank stability: **Spearman {a['mean_spearman_leave_one_out']}** "
+                     f"(min {a['min_spearman']}).")
+            st.write(f"- External validity vs WHO priority list: **Spearman {b['spearman_RNI_vs_WHO_tier']}** "
+                     f"(n={int(b['n_pathogens_with_WHO_tier'])}).")
+
 # ============================================================= 4. BLIND-SPOT PREDICTION
 with tabs[4]:
     st.subheader("Predicting resistance where there is no surveillance")
@@ -223,6 +251,11 @@ with tabs[4]:
         m1.metric("R² on unseen countries", f"{rs['cv_R2_unseen_countries']:.2f}")
         m2.metric("Mean absolute error", f"{rs['cv_weighted_MAE']*100:.1f}%")
         m3.metric("vs naive baseline", f"{rs['baseline_MAE_global_mean']*100:.1f}%")
+        if "MAE_LMIC_cells" in rs:
+            st.warning(f"⚠️ **Honest caveat:** error is **{rs['MAE_LMIC_cells']*100:.0f}%** in LMIC "
+                       f"cells vs {rs['MAE_higher_income_cells']*100:.0f}% in higher-income cells — "
+                       "LMIC predictions are *indicative, not precise* (this is exactly the "
+                       "out-of-distribution regime).")
     if have("blindspot_predictions.parquet"):
         preds = load("blindspot_predictions.parquet")
         paths = sorted(preds["pathogen"].unique())

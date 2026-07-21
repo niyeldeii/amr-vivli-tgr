@@ -39,7 +39,9 @@ def _design(df):
 
 
 def evaluate():
-    """Hold out whole countries; report weighted MAE & R2 on unseen countries."""
+    """Hold out whole countries; report weighted MAE & R2 on unseen countries, AND an
+    income-stratified MAE -- so we report performance *in the LMIC regime where the model is
+    actually used* (a harsher, more honest test than the pooled metric)."""
     from sklearn.ensemble import HistGradientBoostingRegressor
     from sklearn.model_selection import GroupKFold
     from sklearn.metrics import mean_absolute_error, r2_score
@@ -47,19 +49,29 @@ def evaluate():
     X, y, wt, grp = _design(df), df["pctR"].to_numpy(), df["n"].to_numpy(), df["country_iso3"]
     Xv = X.to_numpy()
     maes, r2s = [], []
+    oof = np.full(len(y), np.nan)                       # out-of-fold predictions
     gkf = GroupKFold(n_splits=5)
     for tr, te in gkf.split(Xv, y, groups=grp):
         m = HistGradientBoostingRegressor(max_depth=4, learning_rate=0.08,
                                           max_iter=400, l2_regularization=1.0)
         m.fit(Xv[tr], y[tr], sample_weight=wt[tr])
         p = np.clip(m.predict(Xv[te]), 0, 1)
+        oof[te] = p
         maes.append(mean_absolute_error(y[te], p, sample_weight=wt[te]))
         r2s.append(r2_score(y[te], p, sample_weight=wt[te]))
-    # baseline: predict global mean %R
     base = mean_absolute_error(y, np.full_like(y, np.average(y, weights=wt)), sample_weight=wt)
+    # income-stratified out-of-fold MAE (H/UM = higher income, LM/L = LMIC)
+    inc = df["income"].to_numpy()
+    lmic = np.isin(inc, ["LM", "L"])
+    mae_lmic = (mean_absolute_error(y[lmic], oof[lmic], sample_weight=wt[lmic])
+                if lmic.sum() else float("nan"))
+    mae_hi = (mean_absolute_error(y[~lmic], oof[~lmic], sample_weight=wt[~lmic])
+              if (~lmic).sum() else float("nan"))
     return {"cv_weighted_MAE": round(float(np.mean(maes)), 4),
             "cv_R2_unseen_countries": round(float(np.mean(r2s)), 3),
             "baseline_MAE_global_mean": round(float(base), 4),
+            "MAE_LMIC_cells": round(float(mae_lmic), 4),
+            "MAE_higher_income_cells": round(float(mae_hi), 4),
             "n_country_combos": len(df), "n_countries": int(grp.nunique())}
 
 
