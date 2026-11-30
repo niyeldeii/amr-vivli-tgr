@@ -3,7 +3,7 @@
 **Does global antimicrobial R&D go where resistance is actually getting worse?**
 
 A reproducible framework for the **Vivli AMR Surveillance Open Data Re-use Data Challenge**
-(AMR ID 00013367) that integrates **13 AMR surveillance datasets** with **Global AMR R&D Hub**
+(AMR ID 00013367) that integrates **13 AMR surveillance datasets** with **Global AMR R&D Hub** 
 investment/pipeline data to score, for every pathogen, whether R&D attention matches resistance
 need — and to flag the gaps.
 
