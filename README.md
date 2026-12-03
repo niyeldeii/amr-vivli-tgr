@@ -80,4 +80,4 @@ stays local.
 > Therapeutics, Johnson & Johnson, Paratek, Pfizer, Shionogi, Venatorx, Venus Remedies Limited,
 > obtained through https://amr.vivli.org
 
-*Built with Claude Code.*
+
